@@ -1,0 +1,60 @@
+name: Render DekhoKaise Reel
+
+on:
+  workflow_dispatch:
+    inputs:
+      topic:
+        description: "New topic (leave blank to render existing episode_path)"
+        required: false
+        default: ""
+      episode_id:
+        description: "Episode folder name (e.g., ep02_fastag)"
+        required: false
+        default: "ep01_upi_qr"
+      episode_path:
+        description: "Path to episode.json"
+        required: false
+        default: "episodes/ep01_upi_qr/episode.json"
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install system FFmpeg & Python deps
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          pip install -r requirements.txt
+          playwright install chromium --with-deps
+
+      - name: Generate episode.json if topic provided
+        if: ${{ github.event.inputs.topic != '' }}
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          EP_FILE="episodes/${{ github.event.inputs.episode_id }}/episode.json"
+          python pipeline/generate_episode.py \
+            --topic "${{ github.event.inputs.topic }}" \
+            --episode-id "${{ github.event.inputs.episode_id }}" \
+            --out "$EP_FILE"
+
+      - name: Synthesize audio & render MP4
+        run: |
+          EP_FILE="${{ github.event.inputs.episode_path }}"
+          if [ -n "${{ github.event.inputs.topic }}" ]; then
+            EP_FILE="episodes/${{ github.event.inputs.episode_id }}/episode.json"
+          fi
+          EP_DIR="$(dirname "$EP_FILE")"
+          python pipeline/synthesize_audio.py --episode "$EP_FILE" --out "$EP_DIR/resolved_timeline.json"
+          python pipeline/render_short.py --html base/whiteboard.html --timeline "$EP_DIR/resolved_timeline.json" --out "$EP_DIR/final_short.mp4"
+
+      - name: Upload MP4 artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: final-reel-${{ github.event.inputs.episode_id }}
+          path: episodes/**/final_short.mp4

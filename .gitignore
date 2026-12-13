@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.venv/
+episodes/**/audio/
+episodes/**/frames/
+episodes/**/resolved_timeline.json
+episodes/**/final_short.mp4

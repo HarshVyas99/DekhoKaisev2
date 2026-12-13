@@ -1,0 +1,37 @@
+:root {
+  --canvas-w: 1080px;
+  --canvas-h: 1920px;
+  --safe-left: 72px;
+  --safe-top: 240px;
+  --safe-w: 838px;
+  --safe-h: 1200px;
+
+  --bg-paper: #F7F3E9;
+  --surface-card: #FFFDF8;
+  --ink: #1A1D24;
+  --accent-primary: #E85D3F;
+  --accent-secondary: #1F6FEB;
+  --accent-success: #1E8E5A;
+  --muted-stone: #D8D2C5;
+
+  --stroke-hero: 4.5px solid var(--ink);
+  --stroke-detail: 3px solid var(--ink);
+  --shadow-cel: 6px 6px 0px var(--ink);
+
+  --font-sans: "Plus Jakarta Sans", "Noto Sans Devanagari", system-ui, -apple-system, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  width: var(--canvas-w);
+  height: var(--canvas-h);
+  overflow: hidden;
+  background: var(--bg-paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+}

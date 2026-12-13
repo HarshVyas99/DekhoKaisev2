@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, initial-scale=1.0" />
+  <title>DekhoKaise Smart Whiteboard</title>
+  <link rel="stylesheet" href="theme.css" />
+  <style>
+    .stage-root {
+      position: relative;
+      width: 1080px;
+      height: 1920px;
+      background: var(--bg-paper);
+      overflow: hidden;
+    }
+    .safe-box {
+      position: absolute;
+      left: 72px;
+      top: 240px;
+      width: 838px;
+      height: 1200px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .header-box {
+      border: var(--stroke-hero);
+      background: var(--surface-card);
+      box-shadow: var(--shadow-cel);
+      padding: 18px 24px;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      padding: 4px 12px;
+      border: var(--stroke-detail);
+      background: var(--accent-secondary);
+      color: #FFFDF8;
+      margin-bottom: 10px;
+    }
+    .headline {
+      font-size: 52px;
+      line-height: 1.15;
+      font-weight: 800;
+      color: var(--ink);
+    }
+    .board-wrap {
+      position: relative;
+      width: 838px;
+      height: 740px;
+      border: var(--stroke-hero);
+      background: #FFFDF8;
+      box-shadow: var(--shadow-cel);
+      overflow: hidden;
+    }
+    .arrow-layer {
+      position: absolute;
+      inset: 0;
+      width: 838px;
+      height: 740px;
+      pointer-events: none;
+    }
+    .node-card {
+      position: absolute;
+      border: var(--stroke-hero);
+      box-shadow: var(--shadow-cel);
+      padding: 16px 20px;
+      background: var(--surface-card);
+    }
+    .node-card.state-alert { background: #FDECE8; border-color: var(--ink); }
+    .node-card.state-success { background: #E7F6EE; }
+    .node-card.state-info { background: #EBF2FE; }
+    .node-card.state-active { background: #FFF5E6; }
+    .node-card.state-muted { background: var(--muted-stone); opacity: 0.72; }
+    .node-title {
+      font-size: 36px;
+      font-weight: 800;
+      line-height: 1.2;
+      margin-bottom: 6px;
+    }
+    .node-sub {
+      font-size: 28px;
+      font-weight: 600;
+      line-height: 1.25;
+    }
+    .bottom-strip {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      height: 270px;
+    }
+    .caption-box {
+      flex: 1;
+      min-height: 170px;
+      max-height: 250px;
+      border: var(--stroke-hero);
+      background: #FFFDF8;
+      box-shadow: var(--shadow-cel);
+      padding: 18px 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      font-size: 46px;
+      font-weight: 700;
+      line-height: 1.22;
+    }
+    .host-box {
+      width: 190px;
+      height: 250px;
+      border: var(--stroke-hero);
+      background: #FFFDF8;
+      box-shadow: var(--shadow-cel);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .debug-overlay {
+      display: none;
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 50;
+    }
+    .debug-overlay.active { display: block; }
+    .debug-safe {
+      position: absolute;
+      left: 72px;
+      top: 240px;
+      width: 838px;
+      height: 1200px;
+      border: 4px dashed #E85D3F;
+    }
+  </style>
+</head>
+<body>
+  <div class="stage-root" id="stage">
+    <div class="safe-box">
+      <div class="header-box">
+        <div class="badge" id="beat-badge">BEAT 1/4</div>
+        <div class="headline" id="beat-headline">Loading episode...</div>
+      </div>
+
+      <div class="board-wrap" id="board">
+        <svg class="arrow-layer" id="arrows" viewBox="0 0 838 740"></svg>
+        <div id="nodes"></div>
+      </div>
+
+      <div class="bottom-strip">
+        <div class="caption-box" id="caption-box"></div>
+        <div class="host-box" id="host-box">
+          <svg id="host-svg" width="150" height="210" viewBox="0 0 150 210">
+            <circle cx="75" cy="62" r="34" fill="#FFFDF8" stroke="#1A1D24" stroke-width="4.5" />
+            <circle cx="63" cy="58" r="4.5" fill="#1A1D24" />
+            <circle cx="87" cy="58" r="4.5" fill="#1A1D24" />
+            <path id="host-mouth" d="M 60 76 Q 75 88 90 76" fill="none" stroke="#1A1D24" stroke-width="4" stroke-linecap="round" />
+            <rect x="42" y="102" width="66" height="76" rx="10" fill="#1F6FEB" stroke="#1A1D24" stroke-width="4.5" />
+            <line id="host-arm" x1="108" y1="120" x2="136" y2="96" stroke="#1A1D24" stroke-width="5" stroke-linecap="round" />
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <div class="debug-overlay" id="debug-overlay">
+      <div class="debug-safe"></div>
+    </div>
+  </div>
+
+  <script>
+    const FALLBACK_DATA = {
+      beats: [{
+        badge: "BEAT 1/1 · PREVIEW",
+        headline: "DekhoKaise Smart Whiteboard",
+        default_duration_sec: 5,
+        host_pose: "talking",
+        caption_lines: ["Ready for episode.json", "and resolved_timeline.json"],
+        whiteboard: {
+          nodes: [
+            { id: "a", label: "Input", sublabel: "episode.json", x: 60, y: 120, w: 300, h: 170, state: "info" },
+            { id: "b", label: "Output", sublabel: "1080x1920 MP4", x: 470, y: 120, w: 300, h: 170, state: "success" }
+          ],
+          arrows: [{ from: "a", to: "b", label: "Render", state: "highlight" }]
+        }
+      }]
+    };
+
+    let timeline = FALLBACK_DATA;
+
+    function getBeatAt(t) {
+      let cursor = 0;
+      for (const b of timeline.beats) {
+        const dur = Number(b.duration_sec ?? b.default_duration_sec ?? 5);
+        if (t < cursor + dur) return { beat: b, localT: Math.max(0, t - cursor) };
+        cursor += dur;
+      }
+      const last = timeline.beats[timeline.beats.length - 1];
+      return { beat: last, localT: Number(last.duration_sec ?? last.default_duration_sec ?? 5) };
+    }
+
+    function applyHostPose(pose) {
+      const mouth = document.getElementById("host-mouth");
+      const arm = document.getElementById("host-arm");
+      if (pose === "surprised") {
+        mouth.setAttribute("d", "M 68 76 A 7 7 0 1 0 82 76 A 7 7 0 1 0 68 76");
+        arm.setAttribute("x2", "138");
+        arm.setAttribute("y2", "72");
+      } else if (pose === "pointing_up") {
+        mouth.setAttribute("d", "M 62 76 Q 75 86 88 76");
+        arm.setAttribute("x2", "134");
+        arm.setAttribute("y2", "52");
+      } else if (pose === "thinking") {
+        mouth.setAttribute("d", "M 63 78 L 87 78");
+        arm.setAttribute("x2", "112");
+        arm.setAttribute("y2", "82");
+      } else {
+        mouth.setAttribute("d", "M 60 75 Q 75 90 90 75");
+        arm.setAttribute("x2", "136");
+        arm.setAttribute("y2", "104");
+      }
+    }
+
+    function renderBeat(beat, localT) {
+      document.getElementById("beat-badge").textContent = beat.badge || "";
+      document.getElementById("beat-headline").textContent = beat.headline || "";
+
+      const lines = (beat.caption_lines || []).slice(0, 2);
+      document.getElementById("caption-box").innerHTML = lines
+        .map((line) => `<div>${line}</div>`)
+        .join("");
+
+      applyHostPose(beat.host_pose || "talking");
+
+      const nodesEl = document.getElementById("nodes");
+      const arrowsEl = document.getElementById("arrows");
+      nodesEl.innerHTML = "";
+      arrowsEl.innerHTML = "";
+
+      const wb = beat.whiteboard || { nodes: [], arrows: [] };
+      const nodeMap = {};
+      const revealFactor = Math.min(1, localT / 0.45);
+
+      for (const n of (wb.nodes || [])) {
+        // Coordinates inside episode.json use x: 72..910, y: 360..1120 -> map into 838x740 board
+        const bx = Math.max(20, Math.min(540, (n.x ?? 120) - 72));
+        const by = Math.max(24, Math.min(520, (n.y ?? 420) - 380));
+        const bw = Math.min(790, n.w ?? 320);
+        const bh = Math.min(660, n.h ?? 160);
+        nodeMap[n.id] = { cx: bx + bw / 2, cy: by + bh / 2 };
+
+        const div = document.createElement("div");
+        div.className = `node-card state-${n.state || "neutral"}`;
+        div.style.left = `${bx}px`;
+        div.style.top = `${by}px`;
+        div.style.width = `${bw}px`;
+        div.style.minHeight = `${bh}px`;
+        div.style.opacity = `${0.25 + 0.75 * revealFactor}`;
+        div.innerHTML = `<div class="node-title">${n.label || ""}</div><div class="node-sub">${n.sublabel || ""}</div>`;
+        nodesEl.appendChild(div);
+      }
+
+      for (const a of (wb.arrows || [])) {
+        const p1 = nodeMap[a.from];
+        const p2 = nodeMap[a.to];
+        if (!p1 || !p2) continue;
+        const color = a.state === "success" ? "#1E8E5A" : a.state === "highlight" ? "#E85D3F" : "#1A1D24";
+        const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        line.setAttribute("x1", p1.cx);
+        line.setAttribute("y1", p1.cy);
+        line.setAttribute("x2", p2.cx);
+        line.setAttribute("y2", p2.cy);
+        line.setAttribute("stroke", color);
+        line.setAttribute("stroke-width", "5");
+        arrowsEl.appendChild(line);
+      }
+    }
+
+    window.loadTimelineData = function(data) {
+      if (data && Array.isArray(data.beats) && data.beats.length > 0) {
+        timeline = data;
+      }
+      window.renderAtTime(0);
+    };
+
+    window.renderAtTime = function(t) {
+      const { beat, localT } = getBeatAt(Number(t) || 0);
+      renderBeat(beat, localT);
+    };
+
+    (async function init() {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("debug") === "1") {
+        document.getElementById("debug-overlay").classList.add("active");
+      }
+      const dataUrl = params.get("data");
+      if (dataUrl) {
+        const res = await fetch(dataUrl);
+        if (!res.ok) throw new Error(`Failed to load ${dataUrl}: ${res.status}`);
+        const json = await res.json();
+        window.loadTimelineData(json);
+      } else {
+        window.renderAtTime(0);
+      }
+    })();
+  </script>
+</body>
+</html>
