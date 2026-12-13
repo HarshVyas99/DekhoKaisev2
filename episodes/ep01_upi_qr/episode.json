@@ -2,11 +2,12 @@
   "episode_id": "ep01_upi_qr",
   "format": "short",
   "text_mode": "hinglish",
-  "title": "How UPI QR Works",
-  "description": "Discover the magic behind scanning a UPI QR code and how payment happens in seconds.",
+  "title": "How UPI QR Works Behind the Scenes",
+  "description": "Dekho kaise wo chota sa QR code aapka payment secondon mein process karta hai!",
   "hashtags": [
     "#UPI",
-    "#TechExplained",
+    "#QRCode",
+    "#Fintech",
     "#DigitalPayments",
     "#DekhoKaise"
   ],
@@ -14,47 +15,31 @@
     {
       "id": "beat_1",
       "act": "Hook",
-      "phase": "Problem",
+      "phase": "Question",
       "default_duration_sec": 10,
-      "badge": "Everyday Magic",
-      "headline": "Chhota sa QR, bada kamaal!",
-      "narration": "Aapne dukaan par QR scan kiya aur ek second mein payment ho gayi. Par yeh peeche kya hota hai?",
+      "badge": "HOOK",
+      "headline": "QR Code ka jaadu?",
+      "narration": "Aapne dukaan par QR scan kiya aur paisa turant pahunch gaya. Par andar kya hota hai?",
       "caption_lines": [
-        "Aapne QR scan kiya",
-        "Ek second mein payment!"
+        "Shop par QR scan karte hi",
+        "paisa kaise jata hai?"
       ],
-      "host_pose": "surprised",
+      "host_pose": "thinking",
       "camera_zoom": 1,
       "scene": {
         "nodes": [
           {
-            "id": "qr_node",
-            "title": "UPI QR Code",
-            "detail": "Scanned by user",
-            "x": 200,
-            "y": 500,
+            "id": "node_qr",
+            "title": "UPI QR",
+            "detail": "Merchant QR Code",
+            "x": 400,
+            "y": 600,
             "w": 180,
             "h": 120,
             "state": "active"
-          },
-          {
-            "id": "pay_node",
-            "title": "Instant Pay",
-            "detail": "Payment triggered",
-            "x": 600,
-            "y": 500,
-            "w": 180,
-            "h": 120,
-            "state": "neutral"
           }
         ],
-        "edges": [
-          {
-            "from": "qr_node",
-            "to": "pay_node",
-            "state": "highlight"
-          }
-        ]
+        "edges": []
       }
     },
     {
@@ -62,29 +47,45 @@
       "act": "Reveal",
       "phase": "Data",
       "default_duration_sec": 10,
-      "badge": "Hidden Data",
-      "headline": "QR ke andar kya hai?",
-      "narration": "QR code sirf ek photo nahi hai. Iske andar VPA yaani Virtual Payment Address aur merchant ki details chhupi hoti hain.",
+      "badge": "REVEAL",
+      "headline": "VPA and Details",
+      "narration": "Us QR ke andar ek Virtual Payment Address yani VPA aur merchant ka account data chup hota hai.",
       "caption_lines": [
-        "QR mein sirf photo nahi",
-        "VPA aur details hoti hain"
+        "QR ke andar chupa hota hai",
+        "VPA aur account data"
       ],
-      "host_pose": "thinking",
-      "camera_zoom": 1,
+      "host_pose": "pointing_up",
+      "camera_zoom": 1.1,
       "scene": {
         "nodes": [
           {
-            "id": "vpa_node",
-            "title": "VPA Data",
-            "detail": "Merchant ID & UPI ID",
-            "x": 400,
+            "id": "node_qr",
+            "title": "UPI QR",
+            "detail": "Scanned Code",
+            "x": 200,
             "y": 600,
-            "w": 220,
+            "w": 160,
             "h": 100,
-            "state": "info"
+            "state": "neutral"
+          },
+          {
+            "id": "node_vpa",
+            "title": "VPA ID",
+            "detail": "merchant@upi",
+            "x": 600,
+            "y": 600,
+            "w": 180,
+            "h": 100,
+            "state": "active"
           }
         ],
-        "edges": []
+        "edges": [
+          {
+            "from": "node_qr",
+            "to": "node_vpa",
+            "state": "highlight"
+          }
+        ]
       }
     },
     {
@@ -92,57 +93,57 @@
       "act": "Mechanism",
       "phase": "Flow",
       "default_duration_sec": 10,
-      "badge": "The Route",
-      "headline": "Bank tak jaata hai message",
-      "narration": "Jaise hi aap PIN daalte hain, app UPI switch ke zariye aapke bank se paise merchant ke bank bhej deta hai.",
+      "badge": "PROCESS",
+      "headline": "NPCI Router Magic",
+      "narration": "App yeh details NPCI ke central router ko bhejti hai, jo aapke bank se paisa merchant ke bank bhejta hai.",
       "caption_lines": [
-        "PIN enter kiya",
-        "UPI switch ne bhej diye paise"
+        "NPCI router verify karta hai",
+        "aur transaction complete hoti hai"
       ],
-      "host_pose": "pointing_up",
-      "camera_zoom": 1,
+      "host_pose": "talking",
+      "camera_zoom": 1.2,
       "scene": {
         "nodes": [
           {
-            "id": "bank_a",
-            "title": "Your Bank",
-            "detail": "Debit account",
+            "id": "node_app",
+            "title": "UPI App",
+            "detail": "Sender Bank",
             "x": 150,
-            "y": 700,
-            "w": 180,
-            "h": 100,
-            "state": "success"
+            "y": 550,
+            "w": 150,
+            "h": 90,
+            "state": "neutral"
           },
           {
-            "id": "switch_node",
-            "title": "UPI Switch",
-            "detail": "NPCI routing",
-            "x": 450,
-            "y": 700,
-            "w": 180,
-            "h": 100,
+            "id": "node_npci",
+            "title": "NPCI Switch",
+            "detail": "Central Router",
+            "x": 480,
+            "y": 550,
+            "w": 160,
+            "h": 90,
             "state": "active"
           },
           {
-            "id": "bank_b",
+            "id": "node_bank",
             "title": "Merchant Bank",
-            "detail": "Credit account",
+            "detail": "Receiver",
             "x": 750,
-            "y": 700,
-            "w": 180,
-            "h": 100,
-            "state": "neutral"
+            "y": 550,
+            "w": 150,
+            "h": 90,
+            "state": "info"
           }
         ],
         "edges": [
           {
-            "from": "bank_a",
-            "to": "switch_node",
-            "state": "success"
+            "from": "node_app",
+            "to": "node_npci",
+            "state": "highlight"
           },
           {
-            "from": "switch_node",
-            "to": "bank_b",
+            "from": "node_npci",
+            "to": "node_bank",
             "state": "success"
           }
         ]
@@ -153,25 +154,25 @@
       "act": "Punchline",
       "phase": "Summary",
       "default_duration_sec": 10,
-      "badge": "Conclusion",
-      "headline": "Bas itna sa hai khel!",
-      "narration": "Toh अगली baar jab scan karo, toh samajh lena ki microseconds mein yeh poora digital network kaam kar raha hai!",
+      "badge": "DONE",
+      "headline": "Instant Success",
+      "narration": "Bas kuch hi milliseconds mein 'Payment Successful'! Aise kaam karta hai UPI QR.",
       "caption_lines": [
-        "Microseconds ka khel",
-        "Smart India, Digital India!"
+        "Kuch milliseconds mein",
+        "Payment Successful!"
       ],
-      "host_pose": "talking",
+      "host_pose": "surprised",
       "camera_zoom": 1,
       "scene": {
         "nodes": [
           {
-            "id": "success_node",
-            "title": "Payment Success",
-            "detail": "Done in seconds",
-            "x": 450,
-            "y": 800,
-            "w": 250,
-            "h": 100,
+            "id": "node_success",
+            "title": "Success",
+            "detail": "Instant Transfer",
+            "x": 480,
+            "y": 580,
+            "w": 200,
+            "h": 110,
             "state": "success"
           }
         ],
