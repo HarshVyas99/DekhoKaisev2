@@ -194,12 +194,15 @@ def classify_error(exc: Exception) -> tuple[str, float]:
     if status_code == 404 or "not found" in msg or "is not supported" in msg:
         return "model_unavailable", 0.0
 
+    if status_code == 400 or "http 400" in msg or "bad request" in msg:
+        return "bad_request", 0.0
+
     if status_code in (500, 502, 503, 504) or any(
         tok in msg for tok in ("500", "502", "503", "504", "timeout", "timed out", "connection", "temporarily unavailable")
     ):
         return "transient_error", 5.0
 
-    if isinstance(exc, (urllib.error.URLError, TimeoutError, ConnectionError)):
+    if not isinstance(exc, urllib.error.HTTPError) and isinstance(exc, (urllib.error.URLError, TimeoutError, ConnectionError)):
         return "connection_error", 5.0
 
     return "non_retryable", 0.0
@@ -214,7 +217,11 @@ def fetch_available_models(provider: str, api_key: str) -> set[str]:
         )
         with urllib.request.urlopen(req, timeout=20) as resp:
             body = json.loads(resp.read().decode("utf-8"))
-        return {m["name"].removeprefix("models/") for m in body.get("models", []) if "name" in m}
+        return {
+            m["name"].removeprefix("models/")
+            for m in body.get("models", [])
+            if "name" in m and "generateContent" in m.get("supportedGenerationMethods", [])
+        }
 
     req = urllib.request.Request(
         NVIDIA_MODELS_ENDPOINT,
@@ -275,7 +282,10 @@ def call_gemini(api_key: str, model: str, prompt: str) -> dict[str, Any]:
     from google import genai
     from google.genai import types
 
-    client = genai.Client(api_key=api_key)
+    client = genai.Client(
+        api_key=api_key,
+        http_options=types.HttpOptions(api_version="v1beta"),
+    )
     resp = client.models.generate_content(
         model=model,
         contents=prompt,
@@ -284,6 +294,8 @@ def call_gemini(api_key: str, model: str, prompt: str) -> dict[str, Any]:
             response_schema=SCHEMA,
         ),
     )
+    if not resp.text:
+        raise ValueError(f"Empty response text from Gemini model {model}")
     return json.loads(strip_code_fences(resp.text))
 
 
@@ -315,9 +327,17 @@ def call_nvidia(api_key: str, model: str, prompt: str, fmt: str) -> dict[str, An
         },
         method="POST",
     )
-    with urllib.request.urlopen(req, timeout=60) as resp:
-        body = json.loads(resp.read().decode("utf-8"))
-    content = body["choices"][0]["message"]["content"]
+    try:
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            body = json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as err:
+        detail = err.read().decode("utf-8", errors="replace")[:300]
+        raise RuntimeError(f"NVIDIA HTTP {err.code} ({err.reason}): {detail}") from err
+
+    choice = body["choices"][0]
+    content = choice.get("message", {}).get("content")
+    if not content:
+        raise ValueError(f"Empty content from {model} (finish_reason={choice.get('finish_reason')})")
     return json.loads(strip_code_fences(content))
 
 
