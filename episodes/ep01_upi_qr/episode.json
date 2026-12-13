@@ -1,0 +1,182 @@
+{
+  "episode_id": "ep01_upi_qr",
+  "format": "short",
+  "text_mode": "hinglish",
+  "title": "How UPI QR Works",
+  "description": "Discover the magic behind scanning a UPI QR code and how payment happens in seconds.",
+  "hashtags": [
+    "#UPI",
+    "#TechExplained",
+    "#DigitalPayments",
+    "#DekhoKaise"
+  ],
+  "beats": [
+    {
+      "id": "beat_1",
+      "act": "Hook",
+      "phase": "Problem",
+      "default_duration_sec": 10,
+      "badge": "Everyday Magic",
+      "headline": "Chhota sa QR, bada kamaal!",
+      "narration": "Aapne dukaan par QR scan kiya aur ek second mein payment ho gayi. Par yeh peeche kya hota hai?",
+      "caption_lines": [
+        "Aapne QR scan kiya",
+        "Ek second mein payment!"
+      ],
+      "host_pose": "surprised",
+      "camera_zoom": 1,
+      "scene": {
+        "nodes": [
+          {
+            "id": "qr_node",
+            "title": "UPI QR Code",
+            "detail": "Scanned by user",
+            "x": 200,
+            "y": 500,
+            "w": 180,
+            "h": 120,
+            "state": "active"
+          },
+          {
+            "id": "pay_node",
+            "title": "Instant Pay",
+            "detail": "Payment triggered",
+            "x": 600,
+            "y": 500,
+            "w": 180,
+            "h": 120,
+            "state": "neutral"
+          }
+        ],
+        "edges": [
+          {
+            "from": "qr_node",
+            "to": "pay_node",
+            "state": "highlight"
+          }
+        ]
+      }
+    },
+    {
+      "id": "beat_2",
+      "act": "Reveal",
+      "phase": "Data",
+      "default_duration_sec": 10,
+      "badge": "Hidden Data",
+      "headline": "QR ke andar kya hai?",
+      "narration": "QR code sirf ek photo nahi hai. Iske andar VPA yaani Virtual Payment Address aur merchant ki details chhupi hoti hain.",
+      "caption_lines": [
+        "QR mein sirf photo nahi",
+        "VPA aur details hoti hain"
+      ],
+      "host_pose": "thinking",
+      "camera_zoom": 1,
+      "scene": {
+        "nodes": [
+          {
+            "id": "vpa_node",
+            "title": "VPA Data",
+            "detail": "Merchant ID & UPI ID",
+            "x": 400,
+            "y": 600,
+            "w": 220,
+            "h": 100,
+            "state": "info"
+          }
+        ],
+        "edges": []
+      }
+    },
+    {
+      "id": "beat_3",
+      "act": "Mechanism",
+      "phase": "Flow",
+      "default_duration_sec": 10,
+      "badge": "The Route",
+      "headline": "Bank tak jaata hai message",
+      "narration": "Jaise hi aap PIN daalte hain, app UPI switch ke zariye aapke bank se paise merchant ke bank bhej deta hai.",
+      "caption_lines": [
+        "PIN enter kiya",
+        "UPI switch ne bhej diye paise"
+      ],
+      "host_pose": "pointing_up",
+      "camera_zoom": 1,
+      "scene": {
+        "nodes": [
+          {
+            "id": "bank_a",
+            "title": "Your Bank",
+            "detail": "Debit account",
+            "x": 150,
+            "y": 700,
+            "w": 180,
+            "h": 100,
+            "state": "success"
+          },
+          {
+            "id": "switch_node",
+            "title": "UPI Switch",
+            "detail": "NPCI routing",
+            "x": 450,
+            "y": 700,
+            "w": 180,
+            "h": 100,
+            "state": "active"
+          },
+          {
+            "id": "bank_b",
+            "title": "Merchant Bank",
+            "detail": "Credit account",
+            "x": 750,
+            "y": 700,
+            "w": 180,
+            "h": 100,
+            "state": "neutral"
+          }
+        ],
+        "edges": [
+          {
+            "from": "bank_a",
+            "to": "switch_node",
+            "state": "success"
+          },
+          {
+            "from": "switch_node",
+            "to": "bank_b",
+            "state": "success"
+          }
+        ]
+      }
+    },
+    {
+      "id": "beat_4",
+      "act": "Punchline",
+      "phase": "Summary",
+      "default_duration_sec": 10,
+      "badge": "Conclusion",
+      "headline": "Bas itna sa hai khel!",
+      "narration": "Toh अगली baar jab scan karo, toh samajh lena ki microseconds mein yeh poora digital network kaam kar raha hai!",
+      "caption_lines": [
+        "Microseconds ka khel",
+        "Smart India, Digital India!"
+      ],
+      "host_pose": "talking",
+      "camera_zoom": 1,
+      "scene": {
+        "nodes": [
+          {
+            "id": "success_node",
+            "title": "Payment Success",
+            "detail": "Done in seconds",
+            "x": 450,
+            "y": 800,
+            "w": 250,
+            "h": 100,
+            "state": "success"
+          }
+        ],
+        "edges": []
+      }
+    }
+  ]
+}
