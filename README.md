@@ -95,7 +95,8 @@ To avoid downloading `k2-fsa/OmniVoice` weights from Hugging Face on every Kaggl
   - Optional Kaggle env vars: `DEKHOKAISE_REPO` (defaults to `HarshVyas99/DekhoKaisev2`), `OMNIVOICE_REF_WAV`, `OMNIVOICE_INSTRUCT`.
 
 ### 3. Workflows
-- **`.github/workflows/trigger-kaggle-audio.yml`**: Triggers on push to `episodes/**/episode.json` (or `workflow_dispatch`) and pushes `kaggle_worker/` to run GPU `OmniVoice` synthesis.
+- **`.github/workflows/trigger-kaggle-audio.yml`**: Triggers on push to `episodes/**/episode.json` (or `workflow_dispatch`), pushes `kaggle_worker/` to run GPU `OmniVoice` synthesis, and polls `kaggle kernels status` for up to 6 minutes (aborting if still `QUEUED` so you can switch to the Colab fallback).
+- **`colab_worker/omnivoice_colab.ipynb`**: Manual Google Colab T4 GPU fallback when Kaggle's GPU queue is backed up. Open in Colab, add `GH_TOKEN` in Colab Secrets, and run all cells to synthesize missing `beat_XX.wav` files and push to `main`.
 - **`.github/workflows/render-reel.yml`**: Triggers on push to `episodes/**/audio/*.wav` (or `workflow_dispatch` with `topic`, `episode_id`, `format`, `text_mode`), builds `resolved_timeline.json`, renders `final_short.mp4` + `qa_sheet.png`, and uploads `final_short.mp4`, `qa_sheet.png`, `metadata.json`, and `telemetry.json` to a GitHub Release tagged `<episode_id>` in `STORAGE_REPO`.
 
 ---

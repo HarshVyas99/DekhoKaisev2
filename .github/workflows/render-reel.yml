@@ -77,6 +77,7 @@ jobs:
             exit 1
           fi
           kaggle kernels push -p kaggle_worker/
+          python pipeline/check_kaggle_queue.py --timeout-sec 360 --interval-sec 30
 
       - name: Install FFmpeg, Python deps & Playwright Chromium
         if: ${{ github.event.inputs.topic == '' }}
