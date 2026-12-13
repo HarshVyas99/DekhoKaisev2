@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DekhoKaise QR ECC Sandbox</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 24px;
+      background: #F7F3E9;
+      color: #1A1D24;
+      font-family: "Plus Jakarta Sans", "Noto Sans Devanagari", system-ui, -apple-system, sans-serif;
+    }
+    .box {
+      max-width: 720px;
+      margin: 0 auto;
+      background: #FFFDF8;
+      border: 4.5px solid #1A1D24;
+      box-shadow: 6px 6px 0px #1A1D24;
+      padding: 20px;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      margin: 16px 0;
+    }
+    button {
+      border: 3px solid #1A1D24;
+      background: #FFFDF8;
+      box-shadow: 3px 3px 0px #1A1D24;
+      padding: 8px 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button.active {
+      background: #E85D3F;
+      color: #FFFDF8;
+    }
+    .status {
+      margin-top: 14px;
+      padding: 14px;
+      border: 3px solid #1A1D24;
+      font-size: 18px;
+      font-weight: 700;
+    }
+    .ok { background: #E7F6EE; }
+    .fail { background: #FDECE8; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h1 id="title">QR Error Correction Sandbox</h1>
+    <div class="controls">
+      <button id="btn-en" class="active">English</button>
+      <button id="btn-hi">Hinglish</button>
+      <label><strong id="lbl-dmg">Damage %:</strong> <span id="dmg-val">20</span>%</label>
+      <input id="dmg-slider" type="range" min="0" max="50" value="20" />
+      <select id="ecc-level">
+        <option value="7">Level L (7%)</option>
+        <option value="15">Level M (15%)</option>
+        <option value="25" selected>Level Q (25%)</option>
+        <option value="30">Level H (30%)</option>
+      </select>
+    </div>
+    <div id="status-box" class="status ok"></div>
+  </div>
+
+  <script>
+    let lang = "en";
+    const copy = {
+      en: {
+        title: "QR Error Correction Sandbox",
+        dmg: "Damage %:",
+        ok: (d, cap) => `Recoverable: ${d}% damaged vs ${cap}% ECC limit — payload decoded.`,
+        fail: (d, cap) => `Scan failed: ${d}% damage exceeds ${cap}% ECC recovery limit.`
+      },
+      hi: {
+        title: "QR Error Correction Sandbox (DekhoKaise)",
+        dmg: "Damage %:",
+        ok: (d, cap) => `Recover ho jayega: ${d}% damage hai aur limit ${cap}% ECC hai — scan chalega.`,
+        fail: (d, cap) => `Scan fail: ${d}% damage ${cap}% ECC limit se zyada ho gaya hai.`
+      }
+    };
+
+    function refresh() {
+      const d = Number(document.getElementById("dmg-slider").value);
+      const cap = Number(document.getElementById("ecc-level").value);
+      document.getElementById("dmg-val").textContent = d;
+      document.getElementById("title").textContent = copy[lang].title;
+      document.getElementById("lbl-dmg").textContent = copy[lang].dmg;
+
+      const box = document.getElementById("status-box");
+      if (d <= cap) {
+        box.className = "status ok";
+        box.textContent = copy[lang].ok(d, cap);
+      } else {
+        box.className = "status fail";
+        box.textContent = copy[lang].fail(d, cap);
+      }
+    }
+
+    document.getElementById("btn-en").onclick = () => { lang = "en"; document.getElementById("btn-en").classList.add("active"); document.getElementById("btn-hi").classList.remove("active"); refresh(); };
+    document.getElementById("btn-hi").onclick = () => { lang = "hi"; document.getElementById("btn-hi").classList.add("active"); document.getElementById("btn-en").classList.remove("active"); refresh(); };
+    document.getElementById("dmg-slider").oninput = refresh;
+    document.getElementById("ecc-level").onchange = refresh;
+    refresh();
+  </script>
+</body>
+</html>

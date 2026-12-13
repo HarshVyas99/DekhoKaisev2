@@ -1,60 +1,114 @@
-name: Render DekhoKaise Reel
+name: Render DekhoKaise Reel & QA
 
 on:
+  push:
+    paths:
+      - "episodes/**/audio/*.wav"
   workflow_dispatch:
     inputs:
       topic:
-        description: "New topic (leave blank to render existing episode_path)"
+        description: "Optional new topic to generate episode.json"
         required: false
         default: ""
       episode_id:
-        description: "Episode folder name (e.g., ep02_fastag)"
+        description: "Episode folder name"
         required: false
         default: "ep01_upi_qr"
-      episode_path:
-        description: "Path to episode.json"
+      format:
+        description: "short or long"
         required: false
-        default: "episodes/ep01_upi_qr/episode.json"
+        default: "short"
+      text_mode:
+        description: "hinglish or english"
+        required: false
+        default: "hinglish"
 
 jobs:
   render:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
 
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
 
-      - name: Install system FFmpeg & Python deps
+      - name: Install FFmpeg, Python deps & Playwright Chromium
         run: |
           sudo apt-get update && sudo apt-get install -y ffmpeg
           pip install -r requirements.txt
           playwright install chromium --with-deps
 
-      - name: Generate episode.json if topic provided
+      - name: Generate new episode.json if topic provided
         if: ${{ github.event.inputs.topic != '' }}
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEYS: ${{ secrets.GEMINI_API_KEYS }}
+          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          NVIDIA_API_KEYS: ${{ secrets.NVIDIA_API_KEYS }}
         run: |
-          EP_FILE="episodes/${{ github.event.inputs.episode_id }}/episode.json"
           python pipeline/generate_episode.py \
             --topic "${{ github.event.inputs.topic }}" \
             --episode-id "${{ github.event.inputs.episode_id }}" \
-            --out "$EP_FILE"
+            --format "${{ github.event.inputs.format }}" \
+            --text-mode "${{ github.event.inputs.text_mode }}" \
+            --out "episodes/${{ github.event.inputs.episode_id }}/episode.json"
 
-      - name: Synthesize audio & render MP4
+      - name: Build timeline, render video, run QA check & metadata
         run: |
-          EP_FILE="${{ github.event.inputs.episode_path }}"
-          if [ -n "${{ github.event.inputs.topic }}" ]; then
-            EP_FILE="episodes/${{ github.event.inputs.episode_id }}/episode.json"
+          EP_ID="${{ github.event.inputs.episode_id }}"
+          if [ -z "$EP_ID" ]; then
+            CHANGED_WAV=$(git diff --name-only HEAD~1 HEAD -- "episodes/**/audio/*.wav" | head -n 1)
+            if [ -n "$CHANGED_WAV" ]; then
+              EP_ID=$(echo "$CHANGED_WAV" | cut -d'/' -f2)
+            else
+              EP_ID="ep01_upi_qr"
+            fi
           fi
-          EP_DIR="$(dirname "$EP_FILE")"
-          python pipeline/synthesize_audio.py --episode "$EP_FILE" --out "$EP_DIR/resolved_timeline.json"
-          python pipeline/render_short.py --html base/whiteboard.html --timeline "$EP_DIR/resolved_timeline.json" --out "$EP_DIR/final_short.mp4"
 
-      - name: Upload MP4 artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: final-reel-${{ github.event.inputs.episode_id }}
-          path: episodes/**/final_short.mp4
+          EP_DIR="episodes/${EP_ID}"
+          echo "EP_ID=${EP_ID}" >> "$GITHUB_ENV"
+          echo "EP_DIR=${EP_DIR}" >> "$GITHUB_ENV"
+
+          python pipeline/synthesize_audio.py \
+            --episode "${EP_DIR}/episode.json" \
+            --out "${EP_DIR}/resolved_timeline.json"
+
+          python pipeline/render_short.py \
+            --html "base/scene.html" \
+            --timeline "${EP_DIR}/resolved_timeline.json" \
+            --out "${EP_DIR}/final_short.mp4" \
+            --qa-out "${EP_DIR}/qa_sheet.png"
+
+      - name: Upload outputs to private storage repo release
+        env:
+          GH_TOKEN: ${{ secrets.STORAGE_GH_TOKEN }}
+          STORAGE_REPO: ${{ secrets.STORAGE_REPO }}
+        run: |
+          if [ -z "$GH_TOKEN" ] || [ -z "$STORAGE_REPO" ]; then
+            echo "ERROR: STORAGE_GH_TOKEN and STORAGE_REPO secrets must be set." >&2
+            exit 1
+          fi
+
+          FILES=()
+          for f in "${EP_DIR}/final_short.mp4" "${EP_DIR}/qa_sheet.png" "${EP_DIR}/metadata.json" "${EP_DIR}/telemetry.json"; do
+            if [ -f "$f" ]; then
+              FILES+=("$f")
+            fi
+          done
+
+          if [ ${#FILES[@]} -eq 0 ]; then
+            echo "ERROR: No output files found in ${EP_DIR}" >&2
+            exit 1
+          fi
+
+          if gh release view "${EP_ID}" --repo "${STORAGE_REPO}" >/dev/null 2>&1; then
+            gh release upload "${EP_ID}" "${FILES[@]}" --repo "${STORAGE_REPO}" --clobber
+          else
+            gh release create "${EP_ID}" "${FILES[@]}" \
+              --repo "${STORAGE_REPO}" \
+              --title "Episode ${EP_ID}" \
+              --notes "Rendered by DekhoKaise pipeline (run ${GITHUB_RUN_ID})."
+          fi

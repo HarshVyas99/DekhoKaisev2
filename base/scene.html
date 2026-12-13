@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1080, initial-scale=1.0" />
+  <title>DekhoKaise Ligne Claire Scene</title>
+  <link rel="stylesheet" href="theme.css" />
+  <style>
+    .canvas {
+      position: relative;
+      width: 1080px;
+      height: 1920px;
+      background: var(--bg-paper);
+      overflow: hidden;
+    }
+    .grid-bg {
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(rgba(26, 29, 36, 0.16) 2px, transparent 2px);
+      background-size: 36px 36px;
+      pointer-events: none;
+    }
+    .safe-box {
+      position: absolute;
+      left: 72px;
+      top: 240px;
+      width: 838px;
+      height: 1200px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .header-card {
+      background: var(--surface-card);
+      border: var(--stroke-hero);
+      box-shadow: var(--shadow-cel);
+      padding: 16px 22px;
+    }
+    .meta-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+    .badge {
+      font-size: 28px;
+      font-weight: 800;
+      padding: 4px 12px;
+      border: var(--stroke-detail);
+      background: var(--accent-primary);
+      color: #FFFDF8;
+      text-transform: uppercase;
+    }
+    .act-pill {
+      font-size: 28px;
+      font-weight: 700;
+      padding: 4px 12px;
+      border: var(--stroke-detail);
+      background: var(--accent-secondary);
+      color: #FFFDF8;
+    }
+    .headline {
+      font-size: 50px;
+      font-weight: 800;
+      line-height: 1.15;
+    }
+    .stage-box {
+      position: relative;
+      width: 838px;
+      height: 750px;
+      background: var(--surface-card);
+      border: var(--stroke-hero);
+      box-shadow: var(--shadow-cel);
+      overflow: hidden;
+    }
+    .stage-inner {
+      position: relative;
+      width: 838px;
+      height: 750px;
+      transform-origin: center center;
+    }
+    .connector-svg {
+      position: absolute;
+      inset: 0;
+      width: 838px;
+      height: 750px;
+      pointer-events: none;
+    }
+    .prop-card {
+      position: absolute;
+      border: var(--stroke-hero);
+      box-shadow: var(--shadow-cel);
+      background: var(--surface-card);
+      padding: 16px 20px;
+    }
+    .prop-card.state-alert { background: #FDECE8; }
+    .prop-card.state-success { background: #E7F6EE; }
+    .prop-card.state-info { background: #EBF2FE; }
+    .prop-card.state-active { background: #FFF4E0; }
+    .prop-card.state-muted { background: var(--muted-stone); opacity: 0.72; }
+    .prop-title {
+      font-size: 36px;
+      font-weight: 800;
+      line-height: 1.18;
+      margin-bottom: 6px;
+    }
+    .prop-detail {
+      font-size: 28px;
+      font-weight: 600;
+      line-height: 1.25;
+    }
+    .footer-row {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      height: 265px;
+    }
+    .caption-panel {
+      flex: 1;
+      min-height: 170px;
+      max-height: 255px;
+      background: var(--surface-card);
+      border: var(--stroke-hero);
+      box-shadow: var(--shadow-cel);
+      padding: 18px 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      font-size: 44px;
+      font-weight: 700;
+      line-height: 1.22;
+    }
+    .host-panel {
+      width: 186px;
+      height: 255px;
+      background: var(--surface-card);
+      border: var(--stroke-hero);
+      box-shadow: var(--shadow-cel);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .debug-grid {
+      display: none;
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 40;
+    }
+    .debug-grid.show { display: block; }
+    .debug-safe-rect {
+      position: absolute;
+      left: 72px;
+      top: 240px;
+      width: 838px;
+      height: 1200px;
+      border: 4px dashed #E85D3F;
+    }
+  </style>
+</head>
+<body>
+  <div class="canvas">
+    <div class="grid-bg"></div>
+    <div class="safe-box">
+      <div class="header-card">
+        <div class="meta-row">
+          <span class="badge" id="beat-badge">BEAT 1</span>
+          <span class="act-pill" id="beat-act">HOOK</span>
+        </div>
+        <div class="headline" id="beat-headline">DekhoKaise</div>
+      </div>
+
+      <div class="stage-box">
+        <div class="stage-inner" id="stage-inner">
+          <svg class="connector-svg" id="connector-svg" viewBox="0 0 838 750"></svg>
+          <div id="props-layer"></div>
+        </div>
+      </div>
+
+      <div class="footer-row">
+        <div class="caption-panel" id="caption-panel"></div>
+        <div class="host-panel">
+          <svg width="146" height="215" viewBox="0 0 146 215">
+            <circle cx="73" cy="60" r="34" fill="#FFFDF8" stroke="#1A1D24" stroke-width="4.5" />
+            <circle cx="61" cy="56" r="4.5" fill="#1A1D24" />
+            <circle cx="85" cy="56" r="4.5" fill="#1A1D24" />
+            <path id="mouth" d="M 59 74 Q 73 86 87 74" fill="none" stroke="#1A1D24" stroke-width="4" stroke-linecap="round" />
+            <rect x="40" y="100" width="66" height="80" rx="12" fill="#E85D3F" stroke="#1A1D24" stroke-width="4.5" />
+            <line id="arm" x1="106" y1="120" x2="132" y2="94" stroke="#1A1D24" stroke-width="5" stroke-linecap="round" />
+          </svg>
+        </div>
+      </div>
+    </div>
+    <div class="debug-grid" id="debug-grid"><div class="debug-safe-rect"></div></div>
+  </div>
+
+  <script>
+    const SAMPLE = {
+      beats: [{
+        badge: "BEAT 1/4",
+        act: "HOOK",
+        headline: "DekhoKaise Preview",
+        default_duration_sec: 5,
+        host_pose: "talking",
+        camera_zoom: 1.0,
+        caption_lines: ["Deterministic Ligne Claire Scene", "Ready for episode timeline"],
+        scene: {
+          nodes: [
+            { id: "n1", title: "Step A", detail: "Input state", x: 130, y: 440, w: 290, h: 170, state: "info" },
+            { id: "n2", title: "Step B", detail: "Output state", x: 510, y: 440, w: 290, h: 170, state: "success" }
+          ],
+          edges: [{ from: "n1", to: "n2", state: "highlight" }]
+        }
+      }]
+    };
+
+    let dataObj = SAMPLE;
+
+    function resolveAt(t) {
+      let cursor = 0;
+      for (const beat of dataObj.beats) {
+        const dur = Number(beat.duration_sec ?? beat.default_duration_sec ?? 5);
+        if (t < cursor + dur) {
+          return { beat, localT: Math.max(0, t - cursor), dur };
+        }
+        cursor += dur;
+      }
+      const last = dataObj.beats[dataObj.beats.length - 1];
+      const dur = Number(last.duration_sec ?? last.default_duration_sec ?? 5);
+      return { beat: last, localT: dur, dur };
+    }
+
+    function setPose(pose) {
+      const mouth = document.getElementById("mouth");
+      const arm = document.getElementById("arm");
+      if (pose === "surprised") {
+        mouth.setAttribute("d", "M 66 74 A 7 7 0 1 0 80 74 A 7 7 0 1 0 66 74");
+        arm.setAttribute("x2", "136");
+        arm.setAttribute("y2", "68");
+      } else if (pose === "pointing_up") {
+        mouth.setAttribute("d", "M 60 74 Q 73 84 86 74");
+        arm.setAttribute("x2", "132");
+        arm.setAttribute("y2", "48");
+      } else if (pose === "thinking") {
+        mouth.setAttribute("d", "M 61 76 L 85 76");
+        arm.setAttribute("x2", "110");
+        arm.setAttribute("y2", "80");
+      } else {
+        mouth.setAttribute("d", "M 59 74 Q 73 88 87 74");
+        arm.setAttribute("x2", "132");
+        arm.setAttribute("y2", "96");
+      }
+    }
+
+    function drawBeat(beat, localT) {
+      document.getElementById("beat-badge").textContent = beat.badge || "";
+      document.getElementById("beat-act").textContent = (beat.act || beat.phase || "").toUpperCase();
+      document.getElementById("beat-headline").textContent = beat.headline || "";
+
+      const lines = (beat.caption_lines || []).slice(0, 2);
+      const captionEl = document.getElementById("caption-panel");
+      captionEl.innerHTML = "";
+      for (const l of lines) {
+        const lineDiv = document.createElement("div");
+        lineDiv.textContent = l;
+        captionEl.appendChild(lineDiv);
+      }
+      setPose(beat.host_pose || "talking");
+
+      const zoom = Number(beat.camera_zoom || 1.0);
+      const pop = Math.min(1, localT / 0.35);
+      const scale = 0.96 + 0.04 * pop;
+      document.getElementById("stage-inner").style.transform = `scale(${(zoom * scale).toFixed(4)})`;
+
+      const propsEl = document.getElementById("props-layer");
+      const svgEl = document.getElementById("connector-svg");
+      propsEl.innerHTML = "";
+      svgEl.innerHTML = "";
+
+      const scene = beat.scene || { nodes: [], edges: [] };
+      const centers = {};
+
+      (scene.nodes || []).forEach((n, idx) => {
+        const delay = idx * 0.08;
+        const p = Math.max(0, Math.min(1, (localT - delay) / 0.25));
+        const w = Math.max(120, Math.min(798, n.w ?? 320));
+        const h = Math.max(90, Math.min(706, n.h ?? 160));
+        const x = Math.max(20, Math.min(818 - w, (n.x ?? 120) - 72));
+        const y = Math.max(24, Math.min(730 - h, (n.y ?? 420) - 380));
+        centers[n.id] = { cx: x + w / 2, cy: y + h / 2 };
+
+        const div = document.createElement("div");
+        div.className = `prop-card state-${n.state || "neutral"}`;
+        div.style.left = `${x}px`;
+        div.style.top = `${y}px`;
+        div.style.width = `${w}px`;
+        div.style.minHeight = `${h}px`;
+        div.style.opacity = `${p}`;
+
+        const titleEl = document.createElement("div");
+        titleEl.className = "prop-title";
+        titleEl.textContent = n.title || n.label || "";
+        const detailEl = document.createElement("div");
+        detailEl.className = "prop-detail";
+        detailEl.textContent = n.detail || n.sublabel || "";
+        div.appendChild(titleEl);
+        div.appendChild(detailEl);
+        propsEl.appendChild(div);
+      });
+
+      for (const e of (scene.edges || [])) {
+        const a = centers[e.from];
+        const b = centers[e.to];
+        if (!a || !b) continue;
+        const stroke = e.state === "success" ? "#1E8E5A" : e.state === "highlight" ? "#E85D3F" : "#1A1D24";
+        const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        line.setAttribute("x1", a.cx);
+        line.setAttribute("y1", a.cy);
+        line.setAttribute("x2", b.cx);
+        line.setAttribute("y2", b.cy);
+        line.setAttribute("stroke", stroke);
+        line.setAttribute("stroke-width", "4.5");
+        line.setAttribute("stroke-linecap", "round");
+        line.setAttribute("stroke-linejoin", "round");
+        svgEl.appendChild(line);
+      }
+    }
+
+    window.loadTimelineData = function(payload) {
+      if (payload && Array.isArray(payload.beats) && payload.beats.length > 0) {
+        dataObj = payload;
+      }
+      window.renderAtTime(0);
+    };
+
+    window.renderAtTime = function(t) {
+      const { beat, localT } = resolveAt(Number(t) || 0);
+      drawBeat(beat, localT);
+    };
+
+    (async function init() {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("debug") === "1") {
+        document.getElementById("debug-grid").classList.add("show");
+      }
+      const dataUrl = params.get("data");
+      if (dataUrl) {
+        const res = await fetch(dataUrl);
+        if (!res.ok) throw new Error(`Failed loading ${dataUrl}: ${res.status}`);
+        window.loadTimelineData(await res.json());
+      } else {
+        window.renderAtTime(0);
+      }
+    })();
+  </script>
+</body>
+</html>

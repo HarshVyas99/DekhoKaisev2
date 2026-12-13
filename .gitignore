@@ -1,7 +1,14 @@
 __pycache__/
 *.pyc
 .venv/
-episodes/**/audio/
+.env
+*.env
+kaggle.json
 episodes/**/frames/
+episodes/**/audio_list.txt
+episodes/**/full_narration.wav
 episodes/**/resolved_timeline.json
 episodes/**/final_short.mp4
+episodes/**/qa_sheet.png
+episodes/**/metadata.json
+episodes/**/telemetry.json

@@ -1,0 +1,13 @@
+{
+  "id": "hisandher/dekhokaise-omnivoice-worker",
+  "title": "dekhokaise-omnivoice-worker",
+  "code_file": "omnivoice_worker.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": "true",
+  "enable_gpu": "true",
+  "enable_internet": "true",
+  "dataset_sources": ["hisandher/dekhokaise-omnivoice-cache-dataset"],
+  "competition_sources": [],
+  "kernel_sources": []
+}

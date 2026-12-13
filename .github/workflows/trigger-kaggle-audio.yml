@@ -1,0 +1,25 @@
+name: Trigger Kaggle OmniVoice Worker
+
+on:
+  push:
+    paths:
+      - "episodes/**/episode.json"
+  workflow_dispatch:
+
+jobs:
+  trigger-kaggle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Push Kaggle worker to run GPU audio synthesis
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+        run: |
+          pip install kaggle
+          kaggle kernels push -p kaggle_worker/
