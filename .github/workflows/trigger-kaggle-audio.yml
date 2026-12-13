@@ -18,8 +18,16 @@ jobs:
 
       - name: Push Kaggle worker to run GPU audio synthesis
         env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
           KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
           KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
         run: |
-          pip install kaggle six
+          if [ -n "$KAGGLE_API_TOKEN" ]; then
+            pip install kaggle six
+          elif [ -n "$KAGGLE_USERNAME" ] && [ -n "$KAGGLE_KEY" ]; then
+            pip install "kaggle<2" six
+          else
+            echo "ERROR: Set KAGGLE_API_TOKEN (or legacy KAGGLE_USERNAME + KAGGLE_KEY) in GitHub Secrets." >&2
+            exit 1
+          fi
           kaggle kernels push -p kaggle_worker/
