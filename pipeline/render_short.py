@@ -6,7 +6,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 
-def run_ffprobe_check(mp4_path: Path) -> None:
+def run_ffprobe_check(mp4_path: Path) -> float:
     cmd = [
         "ffprobe", "-v", "error",
         "-show_streams", "-show_format",
@@ -21,44 +21,56 @@ def run_ffprobe_check(mp4_path: Path) -> None:
     v_stream = next(s for s in streams if s.get("codec_type") == "video")
     if int(v_stream.get("width", 0)) != 1080 or int(v_stream.get("height", 0)) != 1920:
         raise RuntimeError(f"Unexpected dimensions: {v_stream.get('width')}x{v_stream.get('height')}")
+    return float(info.get("format", {}).get("duration", 0.0))
 
 
 def build_qa_sheet(mp4_path: Path, total_sec: float, qa_out: Path) -> None:
     sample_dir = mp4_path.parent / "_qa_samples"
     sample_dir.mkdir(parents=True, exist_ok=True)
-    fractions = [0.05, 0.22, 0.42, 0.62, 0.80, 0.95]
-    for i, frac in enumerate(fractions):
-        ts = max(0.0, min(max(0.0, total_sec - 0.1), round(total_sec * frac, 2)))
+    fractions = [0.05, 0.22, 0.42, 0.62, 0.80, 0.92]
+    try:
+        for i, frac in enumerate(fractions):
+            out_png = sample_dir / f"s_{i}.png"
+            ts = max(0.0, min(max(0.0, total_sec - 0.25), round(total_sec * frac, 2)))
+            subprocess.run(
+                [
+                    "ffmpeg", "-y", "-ss", str(ts), "-i", str(mp4_path),
+                    "-frames:v", "1", str(out_png),
+                ],
+                check=True,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+            if not out_png.exists():
+                subprocess.run(
+                    [
+                        "ffmpeg", "-y", "-ss", "0", "-i", str(mp4_path),
+                        "-frames:v", "1", str(out_png),
+                    ],
+                    check=True,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                )
         subprocess.run(
             [
-                "ffmpeg", "-y", "-ss", str(ts), "-i", str(mp4_path),
-                "-frames:v", "1", str(sample_dir / f"s_{i}.png"),
+                "ffmpeg", "-y",
+                "-i", str(sample_dir / "s_0.png"),
+                "-i", str(sample_dir / "s_1.png"),
+                "-i", str(sample_dir / "s_2.png"),
+                "-i", str(sample_dir / "s_3.png"),
+                "-i", str(sample_dir / "s_4.png"),
+                "-i", str(sample_dir / "s_5.png"),
+                "-filter_complex",
+                "[0:v]scale=360:640[v0];[1:v]scale=360:640[v1];[2:v]scale=360:640[v2];"
+                "[3:v]scale=360:640[v3];[4:v]scale=360:640[v4];[5:v]scale=360:640[v5];"
+                "[v0][v1][v2]hstack=inputs=3[top];[v3][v4][v5]hstack=inputs=3[bot];[top][bot]vstack=inputs=2[out]",
+                "-map", "[out]",
+                str(qa_out),
             ],
             check=True,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
         )
-    subprocess.run(
-        [
-            "ffmpeg", "-y",
-            "-i", str(sample_dir / "s_0.png"),
-            "-i", str(sample_dir / "s_1.png"),
-            "-i", str(sample_dir / "s_2.png"),
-            "-i", str(sample_dir / "s_3.png"),
-            "-i", str(sample_dir / "s_4.png"),
-            "-i", str(sample_dir / "s_5.png"),
-            "-filter_complex",
-            "[0:v]scale=360:640[v0];[1:v]scale=360:640[v1];[2:v]scale=360:640[v2];"
-            "[3:v]scale=360:640[v3];[4:v]scale=360:640[v4];[5:v]scale=360:640[v5];"
-            "[v0][v1][v2]hstack=inputs=3[top];[v3][v4][v5]hstack=inputs=3[bot];[top][bot]vstack=inputs=2[out]",
-            "-map", "[out]",
-            str(qa_out),
-        ],
-        check=True,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-    )
-    shutil.rmtree(sample_dir, ignore_errors=True)
+    finally:
+        shutil.rmtree(sample_dir, ignore_errors=True)
 
 
 def main() -> None:
@@ -136,8 +148,8 @@ def main() -> None:
         if merged_wav.exists():
             merged_wav.unlink()
 
-    run_ffprobe_check(out_mp4)
-    build_qa_sheet(out_mp4, total_sec, qa_out)
+    actual_sec = run_ffprobe_check(out_mp4)
+    build_qa_sheet(out_mp4, actual_sec or total_sec, qa_out)
     print(f"Verified {out_mp4} and generated {qa_out}")
 
 
